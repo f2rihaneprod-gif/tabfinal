@@ -1,0 +1,59 @@
+<!doctype html><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<link rel=manifest href=/manifest.json><meta name=theme-color content="#000000"><title>Names</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:sans-serif}
+body{display:flex}
+#w{margin:auto;text-align:center}#w div{padding:.08em 0;white-space:pre}
+#p{display:block;margin:auto;text-align:center;color:#fff;width:100%}
+#p button{display:block;margin:14px auto;width:80vw;max-width:500px;font-size:28px;padding:22px;border-radius:14px;border:0}
+#c{display:none;position:fixed;top:10px;left:10px;font-size:20px;padding:12px 18px;border-radius:10px;border:0;opacity:.7}
+</style><body><div id=w></div><div id=p><h2>Loading...</h2></div><button id=c>&#8592; Change tablet</button>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script>
+var w=document.getElementById('w'),p=document.getElementById('p'),c=document.getElementById('c');
+function msg(h,t){w.style.display='none';p.style.display='block';p.innerHTML='<h2>'+h+'</h2><p style="padding:0 20px">'+(t||'')+'</p>'}
+window.onerror=function(m){msg('Error',m)};
+if(!window.firebase){msg('Cannot load Firebase','Check the tablet has internet access.')}
+else{
+firebase.initializeApp({apiKey:"AIzaSyAAOaP_wOvDNH4LKdaNI7xJwnvu6TG6Aws",authDomain:"tablette-6bca6.firebaseapp.com",projectId:"tablette-6bca6",storageBucket:"tablette-6bca6.firebasestorage.app",messagingSenderId:"1071579279080",appId:"1:1071579279080:web:90931cdd437bd4b75fa35d"});
+var db=firebase.firestore();db.settings({experimentalForceLongPolling:true,merge:true});
+var FIX=(location.pathname.match(/^\/t\/(\d+)/)||[])[1]||'',S=null,E='',ct,tm,rt=0,cache={},id=FIX;
+try{id=id||localStorage.getItem('tid')||''}catch(e){}
+function fit(){if(w.querySelector('img'))return;var s=Math.min(innerHeight,innerWidth)*.5;w.style.fontSize=s+'px';
+ while(s>8&&(w.offsetHeight>innerHeight*.95||w.offsetWidth>innerWidth*.95)){s*=.93;w.style.fontSize=s+'px'}}
+function fs(){var e=document.documentElement;try{e.requestFullscreen&&e.requestFullscreen().catch(function(){});
+ navigator.wakeLock&&navigator.wakeLock.request('screen').catch(function(){})}catch(x){}}
+function drawPicker(){if(!S)return msg('Connecting...',E);
+ w.style.display='none';c.style.display='none';p.style.display='block';document.body.style.background='#000';
+ p.innerHTML='<h2>Choose this tablet</h2>';
+ S.tablets.forEach(function(t){var b=document.createElement('button');b.textContent=t.name;
+  b.onclick=function(){try{localStorage.setItem('tid',t.id)}catch(e){}id=String(t.id);history.pushState({t:1},'');fs();render()};p.appendChild(b)})}
+function pick(){id='';try{localStorage.removeItem('tid')}catch(e){}drawPicker()}
+function render(){
+ if(!S)return msg('Connecting...',E);
+ if(!id)return drawPicker();
+ var t=null,a=null;S.tablets.forEach(function(x){if(String(x.id)===id)t=x});if(!t)return pick();
+ S.sessions.forEach(function(x){if(x.id===S.active)a=x});a=a||S.sessions[0];
+ var d=a.data[id]||{},tok=++rt;
+ p.style.display='none';w.style.display='block';
+ document.body.style.background=d.bg||'#000';w.style.color=d.color||'#fff';
+ w.style.fontWeight=d.bold===false?'400':'700';w.style.fontFamily=S.font||'sans-serif';
+ if(d.image){
+  var show=function(u){if(tok!==rt)return;var im=document.createElement('img');im.src=u;
+   im.style.cssText='display:block;width:100vw;height:100vh;object-fit:contain';w.innerHTML='';w.appendChild(im)};
+  if(cache[d.image])return show(cache[d.image]);
+  db.collection('images').doc(d.image).get().then(function(s){cache[d.image]=s.data().data;show(cache[d.image])});
+  return}
+ w.innerHTML='';(d.shown||[]).forEach(function(n){var e=document.createElement('div');e.dir='auto';e.textContent=n;w.appendChild(e)});fit()}
+db.doc('app/state').onSnapshot(function(s){S=s.exists?s.data():null;E=S?'':'No data yet - open /admin.html once to set up.';render()},
+ function(e){S=null;E=e.message;render()});
+addEventListener('resize',fit);addEventListener('popstate',pick);
+document.body.addEventListener('click',function(){fs();if(id){c.style.display='block';clearTimeout(ct);ct=setTimeout(function(){c.style.display='none'},4000)}});
+c.onclick=function(e){e.stopPropagation();pick()};
+addEventListener('touchstart',function(){tm=setTimeout(pick,3000)});
+addEventListener('touchend',function(){clearTimeout(tm)});addEventListener('touchcancel',function(){clearTimeout(tm)});
+if(id)history.pushState({t:1},'');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
+}
+</script>
